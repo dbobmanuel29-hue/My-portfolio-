@@ -698,6 +698,7 @@ function applyWebsiteSettings(settings = {}) {
  if(settings.contactEmail){document.querySelectorAll('a[href^="mailto:"]').forEach(a=>a.href='mailto:'+settings.contactEmail);document.querySelectorAll('.contact-detail-info .value').forEach(n=>{if(n.textContent.includes('@'))n.textContent=settings.contactEmail;});}
  if(settings.whatsappNumber){const digits=settings.whatsappNumber.replace(/\\D/g,'');const phone=digits.startsWith('0')?'234'+digits.slice(1):digits;document.querySelectorAll('a[href*="wa.me/"]').forEach(a=>a.href='https://wa.me/'+phone);document.querySelectorAll('.contact-detail-info .value').forEach(n=>{if(/^[+\\d\\s()-]+$/.test(n.textContent.trim()))n.textContent=settings.whatsappNumber;});}
  if(settings.location){const n=document.querySelector('.contact-detail-info .value:last-child');if(n)n.textContent=settings.location;}
+ const serviceSelect=document.getElementById('contactService');if(serviceSelect)serviceSelect.dispatchEvent(new Event('change'));
 }
 
 function normalizeProject(item) {

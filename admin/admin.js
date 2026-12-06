@@ -49,7 +49,7 @@ async function renderMediaSettings() {
   event.preventDefault();const button=document.getElementById('saveWebsiteContent'),status=document.getElementById('websiteSaveStatus');
   const payload={};for(const key of Object.keys(defaults)){const input=document.getElementById('site_'+key);payload[key]=input?input.value.trim():defaults[key];}
   const count=Number(payload.projectCount);if(!Number.isInteger(count)||count<0||count>9999)return alert('Live projects number must be a whole number between 0 and 9999.');
-  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(payload.contactEmail))return alert('Enter a valid public email address.');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.contactEmail))return alert('Enter a valid public email address.');
   button.disabled=true;button.textContent='Saving…';status.hidden=false;status.className='upload-status loading';status.textContent='Saving website content…';
   try{const ref=doc(db,'projects','__site_settings__'),existing=await getDoc(ref);await setDoc(ref,{...payload,id:'__site_settings__',isSiteSettings:true,createdAt:existing.exists()?(existing.data().createdAt||serverTimestamp()):serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});status.className='upload-status success';status.textContent='Website content saved. Refresh the public website to see changes.';}
   catch(error){console.error('Website content save failed',error);status.className='upload-status error';status.textContent=error.message||'Could not save website content.';}

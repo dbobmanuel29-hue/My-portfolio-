@@ -512,19 +512,21 @@ function initContactForm() {
         referenceUrl: document.getElementById('contactReference'),
         notes: document.getElementById('contactNotes')
     };
-    const configuredPrices = window.BOBMANUEL_SITE_SETTINGS || {};
-    const packageOptions = {
-        'Web Development': [`Starter — ${configuredPrices.pricing1 || '₦80,000'}`, `Professional — ${configuredPrices.pricing2 || '₦150,000'}`, `Premium — ${configuredPrices.pricing3 || '₦250,000+'}`, 'Custom / Not Sure'],
-        'Graphic Design': [`Basic — ${configuredPrices.pricing4 || '₦10,000'}`, `Business — ${configuredPrices.pricing5 || '₦25,000'}`, `Brand Package — ${configuredPrices.pricing6 || '₦50,000+'}`, 'Custom / Not Sure'],
-        'Video Editing': [`Basic — ${configuredPrices.pricing7 || '₦15,000'}`, `Professional — ${configuredPrices.pricing8 || '₦35,000'}`, `Premium — ${configuredPrices.pricing9 || '₦70,000+'}`, 'Custom / Not Sure'],
-        'Multiple Services': ['Custom / Not Sure'],
-        'Other': ['Custom / Not Sure']
+    const packageOptions = () => {
+        const prices = window.BOBMANUEL_SITE_SETTINGS || {};
+        return {
+            'Web Development': [`Starter — ${prices.pricing1 || '₦80,000'}`, `Professional — ${prices.pricing2 || '₦150,000'}`, `Premium — ${prices.pricing3 || '₦250,000+'}`, 'Custom / Not Sure'],
+            'Graphic Design': [`Basic — ${prices.pricing4 || '₦10,000'}`, `Business — ${prices.pricing5 || '₦25,000'}`, `Brand Package — ${prices.pricing6 || '₦50,000+'}`, 'Custom / Not Sure'],
+            'Video Editing': [`Basic — ${prices.pricing7 || '₦15,000'}`, `Professional — ${prices.pricing8 || '₦35,000'}`, `Premium — ${prices.pricing9 || '₦70,000+'}`, 'Custom / Not Sure'],
+            'Multiple Services': ['Custom / Not Sure'],
+            'Other': ['Custom / Not Sure']
+        };
     };
 
     function updatePackageOptions(selected = '') {
         const select = fields.package;
         if (!select) return;
-        const options = packageOptions[fields.service?.value] || [];
+        const options = packageOptions()[fields.service?.value] || [];
         select.disabled = !options.length;
         select.innerHTML = options.length
             ? `<option value="">Select a package</option>${options.map(value => `<option value="${escapeHTML(value)}">${escapeHTML(value)}</option>`).join('')}`

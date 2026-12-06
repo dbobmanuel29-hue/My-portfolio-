@@ -649,10 +649,10 @@ async function hydratePortfolioFromFirestore() {
 
         // Firestore is an extension of the built-in portfolio, not a replacement for it.
         // This prevents adding one admin project from hiding the original static projects.
-        const siteSettingsRecord = firestoreProjects.find(item => item.id === '__site_settings__');
+        const siteSettingsRecord = firestoreProjects.find(item => item.id === 'site-settings');
         const siteSettings = siteSettingsRecord || {};
         applyWebsiteSettings(siteSettings);
-        const publicProjects = firestoreProjects.filter(item => item.id !== '__site_settings__');
+        const publicProjects = firestoreProjects.filter(item => item.id !== 'site-settings');
         const hiddenProjectIds = new Set(publicProjects.filter(item => item.hidden === true).map(item => item.id));
         const staticProjects = Array.isArray(PROJECTS_DATA) ? PROJECTS_DATA.map(normalizeProject).filter(item => !hiddenProjectIds.has(item.id)) : [];
         const remoteProjects = publicProjects.filter(item => item.hidden !== true).map(normalizeProject);

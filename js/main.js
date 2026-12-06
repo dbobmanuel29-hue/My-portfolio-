@@ -512,10 +512,11 @@ function initContactForm() {
         referenceUrl: document.getElementById('contactReference'),
         notes: document.getElementById('contactNotes')
     };
+    const configuredPrices = window.BOBMANUEL_SITE_SETTINGS || {};
     const packageOptions = {
-        'Web Development': ['Starter — ₦80,000+', 'Professional — ₦150,000+', 'Premium — ₦250,000+', 'Custom / Not Sure'],
-        'Graphic Design': ['Starter — ₦10,000+', 'Professional — ₦25,000+', 'Premium — ₦50,000+', 'Custom / Not Sure'],
-        'Video Editing': ['Starter — ₦15,000+', 'Professional — ₦35,000+', 'Premium — ₦70,000+', 'Custom / Not Sure'],
+        'Web Development': [`Starter — ${configuredPrices.pricing1 || '₦80,000'}`, `Professional — ${configuredPrices.pricing2 || '₦150,000'}`, `Premium — ${configuredPrices.pricing3 || '₦250,000+'}`, 'Custom / Not Sure'],
+        'Graphic Design': [`Basic — ${configuredPrices.pricing4 || '₦10,000'}`, `Business — ${configuredPrices.pricing5 || '₦25,000'}`, `Brand Package — ${configuredPrices.pricing6 || '₦50,000+'}`, 'Custom / Not Sure'],
+        'Video Editing': [`Basic — ${configuredPrices.pricing7 || '₦15,000'}`, `Professional — ${configuredPrices.pricing8 || '₦35,000'}`, `Premium — ${configuredPrices.pricing9 || '₦70,000+'}`, 'Custom / Not Sure'],
         'Multiple Services': ['Custom / Not Sure'],
         'Other': ['Custom / Not Sure']
     };
@@ -646,12 +647,16 @@ async function hydratePortfolioFromFirestore() {
 
         // Firestore is an extension of the built-in portfolio, not a replacement for it.
         // This prevents adding one admin project from hiding the original static projects.
-        const hiddenProjectIds = new Set(firestoreProjects.filter(item => item.hidden === true).map(item => item.id));
+        const siteSettingsRecord = firestoreProjects.find(item => item.id === '__site_settings__');
+        const siteSettings = siteSettingsRecord || {};
+        applyWebsiteSettings(siteSettings);
+        const publicProjects = firestoreProjects.filter(item => item.id !== '__site_settings__');
+        const hiddenProjectIds = new Set(publicProjects.filter(item => item.hidden === true).map(item => item.id));
         const staticProjects = Array.isArray(PROJECTS_DATA) ? PROJECTS_DATA.map(normalizeProject).filter(item => !hiddenProjectIds.has(item.id)) : [];
-        const remoteProjects = firestoreProjects.filter(item => item.hidden !== true).map(normalizeProject);
+        const remoteProjects = publicProjects.filter(item => item.hidden !== true).map(normalizeProject);
         const mergedProjects = mergeProjects(staticProjects, remoteProjects);
         const countLabel = document.getElementById('liveProjectCount');
-        if (countLabel) countLabel.textContent = String(mergedProjects.length) + ' Live Projects';
+        if (countLabel) countLabel.textContent = (siteSettings.projectCount !== undefined && siteSettings.projectCount !== '' ? String(siteSettings.projectCount) : String(mergedProjects.length)) + ' ' + (siteSettings.projectCountLabel || 'Live Projects');
         renderProjects(mergedProjects);
 
         // Firestore content extends the built-in portfolio; it must never replace it.
@@ -679,6 +684,18 @@ async function hydratePortfolioFromFirestore() {
         // Keep the already-rendered local portfolio visible if Firebase is unavailable.
         console.warn('Firestore portfolio fallback active:', error.code || error.message);
     }
+}
+
+function applyWebsiteSettings(settings = {}) {
+ window.BOBMANUEL_SITE_SETTINGS=settings;
+ const setText=(selector,value)=>{const node=document.querySelector(selector);if(node&&typeof value==='string'&&value.trim())node.textContent=value;};
+ setText('.hero-greeting',settings.heroGreeting);setText('.hero-title',settings.heroTitle);setText('.hero-description',settings.heroDescription);setText('#about .about-intro h2',settings.aboutHeading);
+ const about=document.querySelectorAll('#about .about-intro p');if(settings.aboutParagraph1&&about[0])about[0].textContent=settings.aboutParagraph1;if(settings.aboutParagraph2&&about[1])about[1].textContent=settings.aboutParagraph2;
+ const stats=document.querySelectorAll('.hero-stats-grid .stat-card');[['stat1Value','stat1Label'],['stat2Value','stat2Label'],['stat3Value','stat3Label']].forEach((keys,i)=>{if(!stats[i])return;const v=stats[i].querySelector('.stat-value'),l=stats[i].querySelector('.stat-label');if(v&&settings[keys[0]])v.textContent=settings[keys[0]];if(l&&settings[keys[1]])l.textContent=settings[keys[1]];});
+ ['pricing1','pricing2','pricing3','pricing4','pricing5','pricing6','pricing7','pricing8','pricing9'].forEach((key,i)=>{const node=document.querySelectorAll('.pricing-group .pricing-price')[i];if(node&&settings[key])node.textContent=settings[key];});
+ if(settings.contactEmail){document.querySelectorAll('a[href^="mailto:"]').forEach(a=>a.href='mailto:'+settings.contactEmail);document.querySelectorAll('.contact-detail-info .value').forEach(n=>{if(n.textContent.includes('@'))n.textContent=settings.contactEmail;});}
+ if(settings.whatsappNumber){const digits=settings.whatsappNumber.replace(/\\D/g,'');const phone=digits.startsWith('0')?'234'+digits.slice(1):digits;document.querySelectorAll('a[href*="wa.me/"]').forEach(a=>a.href='https://wa.me/'+phone);document.querySelectorAll('.contact-detail-info .value').forEach(n=>{if(/^[+\\d\\s()-]+$/.test(n.textContent.trim()))n.textContent=settings.whatsappNumber;});}
+ if(settings.location){const n=document.querySelector('.contact-detail-info .value:last-child');if(n)n.textContent=settings.location;}
 }
 
 function normalizeProject(item) {

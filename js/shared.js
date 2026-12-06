@@ -5,12 +5,15 @@
 
     // Show the branded loader only on the homepage. Other pages should open immediately.
     if (shouldShowLoader) {
-        const loader = document.createElement('div');
-        loader.className = 'site-loader';
-        loader.setAttribute('aria-label', 'Loading BOBMANUEL portfolio');
-        loader.innerHTML = '<div class="site-loader-mark"><img src="assets/icons/bobmanuel-mark.svg" alt="" width="46" height="46"></div><div class="site-loader-wordmark">BOBMANUEL<span>.</span></div><div class="site-loader-bar"><span></span></div>';
+        const loader = document.querySelector('.site-loader') || (() => {
+            const element = document.createElement('div');
+            element.className = 'site-loader';
+            element.setAttribute('aria-label', 'Loading BOBMANUEL portfolio');
+            element.innerHTML = '<div class="site-loader-mark"><img src="assets/icons/bobmanuel-mark.svg" alt="" width="46" height="46"></div><div class="site-loader-wordmark">BOBMANUEL<span>.</span></div><div class="site-loader-bar"><span></span></div>';
+            document.body.prepend(element);
+            return element;
+        })();
         document.documentElement.classList.add('is-loading');
-        document.body.prepend(loader);
         const finishLoader = () => {
             if (loader.classList.contains('is-done')) return;
             loader.classList.add('is-done');

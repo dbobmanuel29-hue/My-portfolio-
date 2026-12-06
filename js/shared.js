@@ -20,8 +20,24 @@
             document.documentElement.classList.remove('is-loading');
             window.setTimeout(() => loader.remove(), 420);
         };
-        window.addEventListener('load', () => requestAnimationFrame(() => requestAnimationFrame(finishLoader)), { once: true });
-        window.setTimeout(finishLoader, 2200);
+        const waitForProjectPreviews = () => {
+            const images = Array.from(document.querySelectorAll('#projectsGrid .project-image img'));
+            if (!images.length) return Promise.resolve();
+            return Promise.all(images.map(img => {
+                if (img.complete) return Promise.resolve();
+                return new Promise(resolve => {
+                    img.addEventListener('load', resolve, { once: true });
+                    img.addEventListener('error', resolve, { once: true });
+                });
+            }));
+        };
+        window.addEventListener('load', () => {
+            Promise.race([
+                waitForProjectPreviews(),
+                new Promise(resolve => window.setTimeout(resolve, 6500))
+            ]).then(() => requestAnimationFrame(() => requestAnimationFrame(finishLoader)));
+        }, { once: true });
+        window.setTimeout(finishLoader, 8500);
     }
 
     // Do not re-open the initial loader during internal navigation.

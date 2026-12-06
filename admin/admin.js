@@ -253,10 +253,16 @@ function openInquiryDialog(item) {
 
 async function renderContent(name){
  const snapshot=await getDocs(query(collection(db,name),orderBy('createdAt','desc'),limit(200)));
- state.cache[name]=snapshot.docs.map(item=>({id:item.id,...item.data()}));
+ const remote=snapshot.docs.map(item=>({id:item.id,...item.data()}));
+ const hiddenIds=new Set(remote.filter(item=>item.hidden===true).map(item=>item.id));
+ const staticItems=name==='projects'?(Array.isArray(PROJECTS_DATA)?PROJECTS_DATA):name==='designs'?(Array.isArray(DESIGNS_DATA)?DESIGNS_DATA):[];
+ const visibleRemote=remote.filter(item=>item.hidden!==true);
+ const remoteIds=new Set(visibleRemote.map(item=>item.id));
+ const local=staticItems.filter(item=>!hiddenIds.has(item.id)&&!remoteIds.has(item.id)).map(item=>({...item,source:'Built-in'}));
+ state.cache[name]=[...visibleRemote.map(item=>({...item,source:'Firestore'})),...local];
  const importButton=name==='videos'&&!state.cache[name].length?'<button class="action" id="importExistingVideos">Import existing videos</button>':'';
  content.innerHTML=`<div class="admin-panel"><div class="admin-toolbar"><input id="tableSearch" placeholder="Search ${name}"><div><button id="addContent">Add ${title(name).replace(/s$/,'')}</button> ${importButton}</div></div><div id="tableHost"></div></div>`;
-  const paint=()=>{const term=document.getElementById('tableSearch').value.toLowerCase();const rows=state.cache[name].filter(item=>String(item.title||'').concat(' ',item.description||' ',' ',item.category||' ').toLowerCase().includes(term));const emptyMessage=name==='videos'?'No videos in Firestore yet. Import the existing website videos to manage them here.':'No content in Firestore. Public static fallback remains active.';document.getElementById('tableHost').innerHTML=rows.length?'<table><thead><tr><th>Title</th><th>Category</th><th>Description</th><th>Featured</th><th>Actions</th></tr></thead><tbody>'+rows.map(item=>'<tr><td>'+e(item.title)+'</td><td>'+e(item.category)+'</td><td>'+e(item.description)+'</td><td>'+(item.featured?'Yes':'No')+'</td><td class="row-actions"><button data-edit="'+item.id+'">Edit</button><button data-delete="'+item.id+'">Delete</button></td></tr>').join('')+'</tbody></table>':'<p class="empty">'+emptyMessage+'</p>';};
+  const paint=()=>{const term=document.getElementById('tableSearch').value.toLowerCase();const rows=state.cache[name].filter(item=>String(item.title||'').concat(' ',item.description||' ',' ',item.category||' ').toLowerCase().includes(term));const emptyMessage=name==='videos'?'No videos in Firestore yet. Import the existing website videos to manage them here.':'No content in Firestore. Public static fallback remains active.';document.getElementById('tableHost').innerHTML=rows.length?'<table><thead><tr><th>Title</th><th>Category</th><th>Description</th><th>Featured</th><th>Source</th><th>Actions</th></tr></thead><tbody>'+rows.map(item=>'<tr><td>'+e(item.title)+'</td><td>'+e(item.category)+'</td><td>'+e(item.description)+'</td><td>'+(item.featured?'Yes':'No')+'</td><td>'+e(item.source||'Firestore')+'</td><td class="row-actions"><button data-edit="'+item.id+'">Edit</button><button data-delete="'+item.id+'">Delete</button></td></tr>').join('')+'</tbody></table>':'<p class="empty">'+emptyMessage+'</p>';};
  document.getElementById('tableSearch').oninput=paint;
  document.getElementById('addContent').onclick=()=>openEditor(name);
  const importBtn=document.getElementById('importExistingVideos');
@@ -278,7 +284,16 @@ async function renderContent(name){
  content.onclick=event=>handleContentAction(event,name);
  paint();
 }
-function handleContentAction(event,name){const edit=event.target.dataset.edit,remove=event.target.dataset.delete;if(edit)openEditor(name,state.cache[name].find(item=>item.id===edit));if(remove&&confirm('Delete this item?'))deleteDoc(doc(db,name,remove)).then(()=>safelyShowView(name)).catch(error=>{console.error('Delete failed',error);alert('Delete failed. Confirm the active admin document and Firestore rules.');});}
+async function handleContentAction(event,name){
+ const edit=event.target.dataset.edit,remove=event.target.dataset.delete;
+ if(edit){openEditor(name,state.cache[name].find(item=>item.id===edit));return;}
+ if(!remove||!confirm('Hide this item from the public portfolio? It will remain recoverable in Firestore.'))return;
+ try{
+   const item=state.cache[name].find(entry=>entry.id===remove)||{};
+   await setDoc(doc(db,name,remove),{id:remove,title:item.title||'',hidden:true,updatedAt:serverTimestamp(),createdAt:item.createdAt||serverTimestamp()},{merge:true});
+   await safelyShowView(name);
+ }catch(error){console.error('Delete failed',error);alert('Could not hide this item. Check the browser console and your existing admin permissions.');}
+}
 function openEditor(name,item={}){state.editingCollection=name;document.getElementById('contentId').value=item.id||'';document.getElementById('contentTitle').value=item.title||'';document.getElementById('contentDescription').value=item.description||'';document.getElementById('contentCategory').value=item.categoryLabel||item.category||'';document.getElementById('contentImage').value=item.thumbnail||item.image||item.imageUrl||item.thumbnailUrl||'';document.getElementById('contentUrl').value=item.liveUrl||item.url||item.videoUrl||'';document.getElementById('contentTech').value=Array.isArray(item.technologies)?item.technologies.join(', '):'';document.getElementById('contentFeatured').checked=!!item.featured;state.media={imageUrl:item.thumbnail||item.image||item.imageUrl||item.thumbnailUrl||'',thumbUrl:item.thumbnailUrl||item.thumbnail||''};document.getElementById('contentFile').value='';document.getElementById('contentThumbFile').value='';setUploadStatus('');configureMediaFields(name);document.getElementById('dialogTitle').textContent=`${item.id?'Edit':'Add'} ${title(name).replace(/s$/,'')}`;document.getElementById('contentDialog').showModal();}
 function projectScreenshotUrl(url){return safeUrl(url)?`https://s.wordpress.com/mshots/v1/${encodeURIComponent(url)}?w=1400`:'';}
 async function saveContent(event){

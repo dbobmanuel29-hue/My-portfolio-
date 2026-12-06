@@ -192,6 +192,9 @@ function renderProjects(projects) {
     const grid = document.getElementById('projectsGrid');
     if (!grid) return;
 
+    const countLabel = document.getElementById('liveProjectCount');
+    if (countLabel) countLabel.textContent = String(projects?.length || 0) + ' Live Projects';
+
     if (!projects || projects.length === 0) {
         grid.innerHTML = emptyState('folder-open', 'No projects yet', 'Projects will appear here once added through the admin dashboard.');
         refreshIcons();
@@ -646,24 +649,27 @@ async function hydratePortfolioFromFirestore() {
 
         // Firestore is an extension of the built-in portfolio, not a replacement for it.
         // This prevents adding one admin project from hiding the original static projects.
-        const staticProjects = Array.isArray(PROJECTS_DATA) ? PROJECTS_DATA.map(normalizeProject) : [];
-        const remoteProjects = firestoreProjects.map(normalizeProject);
+        const hiddenProjectIds = new Set(firestoreProjects.filter(item => item.hidden === true).map(item => item.id));
+        const staticProjects = Array.isArray(PROJECTS_DATA) ? PROJECTS_DATA.map(normalizeProject).filter(item => !hiddenProjectIds.has(item.id)) : [];
+        const remoteProjects = firestoreProjects.filter(item => item.hidden !== true).map(normalizeProject);
         const mergedProjects = mergeProjects(staticProjects, remoteProjects);
         renderProjects(mergedProjects);
 
         // Firestore content extends the built-in portfolio; it must never replace it.
         // A dashboard item with the same ID overrides the static item, while all other
         // original designs/videos remain visible.
-        const staticDesigns = Array.isArray(DESIGNS_DATA) ? DESIGNS_DATA : [];
-        const remoteDesigns = designs.map(item => ({
+        const hiddenDesignIds = new Set(designs.filter(item => item.hidden === true).map(item => item.id));
+        const staticDesigns = Array.isArray(DESIGNS_DATA) ? DESIGNS_DATA.filter(item => !hiddenDesignIds.has(item.id)) : [];
+        const remoteDesigns = designs.filter(item => item.hidden !== true).map(item => ({
             ...item,
             categorySlug: item.categorySlug || slug(item.category),
             imageUrl: item.imageUrl || item.image || ''
         }));
         renderDesigns(mergeContent(staticDesigns, remoteDesigns));
 
-        const staticVideos = Array.isArray(VIDEOS_DATA) ? VIDEOS_DATA : [];
-        const remoteVideos = videos.map(item => ({
+        const hiddenVideoIds = new Set(videos.filter(item => item.hidden === true).map(item => item.id));
+        const staticVideos = Array.isArray(VIDEOS_DATA) ? VIDEOS_DATA.filter(item => !hiddenVideoIds.has(item.id)) : [];
+        const remoteVideos = videos.filter(item => item.hidden !== true).map(item => ({
             ...item,
             categorySlug: item.categorySlug || slug(item.category),
             thumbnailUrl: item.thumbnailUrl || item.thumbnail || item.imageUrl || '',

@@ -212,7 +212,7 @@ function renderProjects(projects) {
         return `
             <article class="project-card featured-project-card fade-in" data-id="${escapeAttr(project.id)}" data-category="${escapeAttr(project.category)}" tabindex="0" role="button" aria-label="View details for ${escapeAttr(project.title)}" style="transition-delay: ${index * 45}ms;">
                 <div class="project-image">
-                    <img src="${escapeAttr(imageSrc)}" alt="${escapeAttr(project.title)} project preview" loading="lazy" decoding="async" fetchpriority="low" width="1400" height="900" onerror="this.onerror=null;this.src='${fallback}';">
+                    <img src="${escapeAttr(imageSrc)}" alt="${escapeAttr(project.title)} project preview" loading="eager" decoding="async" fetchpriority="high" width="1400" height="900" onerror="this.onerror=null;this.src='${fallback}';">
                     <span class="live-preview-label"><span></span> Live website preview</span>
                     <div class="project-overlay">
                         <span class="project-view-btn">
@@ -743,16 +743,18 @@ function projectPreviewUrl(project) {
 
 function projectImageSources(project) {
     const direct = safeMediaUrl(project.thumbnail);
+    const liveUrl = safeExternalUrl(project.liveUrl);
     const fallbackImage = safeMediaUrl(project.fallbackImage);
     const isScreenshotService = value => /s\.wordpress\.com\/mshots\//i.test(String(value || ''));
-    // The old mShots URL was being used as both the image and its fallback.
-    // If that service hangs or fails, use a local generated preview instead.
+    const screenshot = liveUrl
+        ? 'https://s.wordpress.com/mshots/v1/' + encodeURIComponent(liveUrl) + '?w=1400&v=20261206'
+        : '';
     const usableDirect = direct && !isScreenshotService(direct) ? direct : '';
     const usableFallback = fallbackImage && !isScreenshotService(fallbackImage) ? fallbackImage : '';
     const placeholder = createProjectSvg(project);
     return {
-        primary: usableDirect || usableFallback || placeholder,
-        fallback: usableFallback || placeholder
+        primary: screenshot || usableDirect || usableFallback || placeholder,
+        fallback: usableDirect || usableFallback || placeholder
     };
 }
 

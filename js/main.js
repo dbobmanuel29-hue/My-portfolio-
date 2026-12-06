@@ -192,9 +192,6 @@ function renderProjects(projects) {
     const grid = document.getElementById('projectsGrid');
     if (!grid) return;
 
-    const countLabel = document.getElementById('liveProjectCount');
-    if (countLabel) countLabel.textContent = String(projects?.length || 0) + ' Live Projects';
-
     if (!projects || projects.length === 0) {
         grid.innerHTML = emptyState('folder-open', 'No projects yet', 'Projects will appear here once added through the admin dashboard.');
         refreshIcons();
@@ -653,6 +650,8 @@ async function hydratePortfolioFromFirestore() {
         const staticProjects = Array.isArray(PROJECTS_DATA) ? PROJECTS_DATA.map(normalizeProject).filter(item => !hiddenProjectIds.has(item.id)) : [];
         const remoteProjects = firestoreProjects.filter(item => item.hidden !== true).map(normalizeProject);
         const mergedProjects = mergeProjects(staticProjects, remoteProjects);
+        const countLabel = document.getElementById('liveProjectCount');
+        if (countLabel) countLabel.textContent = String(mergedProjects.length) + ' Live Projects';
         renderProjects(mergedProjects);
 
         // Firestore content extends the built-in portfolio; it must never replace it.

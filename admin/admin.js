@@ -255,7 +255,7 @@ async function renderContent(name){
  const snapshot=await getDocs(query(collection(db,name),orderBy('createdAt','desc'),limit(200)));
  const remote=snapshot.docs.map(item=>({id:item.id,...item.data()}));
  const hiddenIds=new Set(remote.filter(item=>item.hidden===true).map(item=>item.id));
- const staticItems=name==='projects'?(Array.isArray(PROJECTS_DATA)?PROJECTS_DATA):name==='designs'?(Array.isArray(DESIGNS_DATA)?DESIGNS_DATA):[];
+ const staticItems=name==='projects'?(Array.isArray(PROJECTS_DATA)?PROJECTS_DATA:[]):name==='designs'?(Array.isArray(DESIGNS_DATA)?DESIGNS_DATA:[]):[];
  const visibleRemote=remote.filter(item=>item.hidden!==true);
  const remoteIds=new Set(visibleRemote.map(item=>item.id));
  const local=staticItems.filter(item=>!hiddenIds.has(item.id)&&!remoteIds.has(item.id)).map(item=>({...item,source:'Built-in'}));

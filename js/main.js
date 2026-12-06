@@ -738,11 +738,16 @@ function projectPreviewUrl(project) {
 
 function projectImageSources(project) {
     const direct = safeMediaUrl(project.thumbnail);
-    const livePreview = projectPreviewUrl(project);
     const fallbackImage = safeMediaUrl(project.fallbackImage);
+    const isScreenshotService = value => /s\.wordpress\.com\/mshots\//i.test(String(value || ''));
+    // The old mShots URL was being used as both the image and its fallback.
+    // If that service hangs or fails, use a local generated preview instead.
+    const usableDirect = direct && !isScreenshotService(direct) ? direct : '';
+    const usableFallback = fallbackImage && !isScreenshotService(fallbackImage) ? fallbackImage : '';
+    const placeholder = createProjectSvg(project);
     return {
-        primary: direct || livePreview || fallbackImage || createProjectSvg(project),
-        fallback: livePreview || fallbackImage || createProjectSvg(project)
+        primary: usableDirect || usableFallback || placeholder,
+        fallback: usableFallback || placeholder
     };
 }
 

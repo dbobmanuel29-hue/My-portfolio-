@@ -31,7 +31,7 @@ function configureMediaFields(name) {
 }
 async function renderMediaSettings() {
  const config=mediaConfig(); let site={};
- try{const snap=await getDoc(doc(db,'projects','__site_settings__'));if(snap.exists())site=snap.data()||{};}catch(error){console.warn('Website settings load failed',error);}
+ try{const snap=await getDoc(doc(db,'projects','site-settings'));if(snap.exists())site=snap.data()||{};}catch(error){console.warn('Website settings load failed',error);}
  const defaults={heroGreeting:"Hi, I'm BOBMANUEL.",heroTitle:"Full-Stack Developer • Graphic Designer • Video Editor",heroDescription:"I build websites and complete digital solutions for businesses, creators and personal brands — combining full-stack thinking with graphic design and video editing.",projectCount:"13",projectCountLabel:"Live Projects",stat1Value:"Graduate",stat1Label:"Computer Science Graduate, University of Port Harcourt",stat2Value:"3 Creative Areas",stat2Label:"Development, Design, Video",stat3Value:"Based In",stat3Label:"Nigeria",aboutHeading:"Who I Am",aboutParagraph1:"I'm Tamunodiepriye Sogbeye Bobmanuel, a Computer Science graduate of the University of Port Harcourt and a multidisciplinary creator working across full-stack web development, graphic design and video editing.",aboutParagraph2:"I enjoy combining technology and creativity — building responsive interfaces and complete digital workflows, creating visual designs for brands and events, and producing engaging video content including anime edits and VFX work. My practical training and deployed portfolio work support this broader technical direction.",pricing1:"₦80,000",pricing2:"₦150,000",pricing3:"₦250,000+",pricing4:"₦10,000",pricing5:"₦25,000",pricing6:"₦50,000+",pricing7:"₦15,000",pricing8:"₦35,000",pricing9:"₦70,000+",contactEmail:"dbobmanuel29@gmail.com",whatsappNumber:"09112403944",location:"Nigeria"};
  const v=k=>e(site[k]??defaults[k]??'');
  const field=(label,key,type='text',max=500)=>'<label>'+label+'<input id="site_'+key+'" type="'+type+'" maxlength="'+max+'" value="'+v(key)+'"></label>';
@@ -51,7 +51,7 @@ async function renderMediaSettings() {
   const count=Number(payload.projectCount);if(!Number.isInteger(count)||count<0||count>9999)return alert('Live projects number must be a whole number between 0 and 9999.');
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.contactEmail))return alert('Enter a valid public email address.');
   button.disabled=true;button.textContent='Saving…';status.hidden=false;status.className='upload-status loading';status.textContent='Saving website content…';
-  try{const ref=doc(db,'projects','__site_settings__'),existing=await getDoc(ref);await setDoc(ref,{...payload,id:'__site_settings__',isSiteSettings:true,createdAt:existing.exists()?(existing.data().createdAt||serverTimestamp()):serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});status.className='upload-status success';status.textContent='Website content saved. Refresh the public website to see changes.';}
+  try{const ref=doc(db,'projects','site-settings'),existing=await getDoc(ref);await setDoc(ref,{...payload,id:'site-settings',isSiteSettings:true,createdAt:existing.exists()?(existing.data().createdAt||serverTimestamp()):serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});status.className='upload-status success';status.textContent='Website content saved. Refresh the public website to see changes.';}
   catch(error){console.error('Website content save failed',error);status.className='upload-status error';status.textContent=error.message||'Could not save website content.';}
   finally{button.disabled=false;button.textContent='Save Website Changes';}
  });
@@ -275,7 +275,7 @@ function openInquiryDialog(item) {
 
 async function renderContent(name){
  const snapshot=await getDocs(query(collection(db,name),orderBy('createdAt','desc'),limit(200)));
- const remote=snapshot.docs.map(item=>({id:item.id,...item.data()})).filter(item=>item.id!=='__site_settings__');
+ const remote=snapshot.docs.map(item=>({id:item.id,...item.data()})).filter(item=>item.id!=='site-settings');
  const hiddenIds=new Set(remote.filter(item=>item.hidden===true).map(item=>item.id));
  const staticItems=name==='projects'?(Array.isArray(PROJECTS_DATA)?PROJECTS_DATA:[]):name==='designs'?(Array.isArray(DESIGNS_DATA)?DESIGNS_DATA:[]):[];
  const visibleRemote=remote.filter(item=>item.hidden!==true);
